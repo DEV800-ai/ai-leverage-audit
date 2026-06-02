@@ -1,16 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState, Suspense } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { AlertTriangle, ArrowLeft, CheckCircle2, Loader2, Target } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle2, Loader2, MessageSquare, Target } from "lucide-react";
 import Link from "next/link";
 import { getAudit, type AuditResponse } from "@/lib/api";
 
-export default function ReportPage() {
+function ReportPageInner() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const token = searchParams.get("token");
+  const sessionId = searchParams.get("session");
   const [data, setData] = useState<AuditResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -104,11 +107,44 @@ export default function ReportPage() {
           <ReactMarkdown remarkPlugins={[remarkGfm]}>{data.markdown}</ReactMarkdown>
         </article>
 
+        {/* Beta feedback CTA */}
+        {token && sessionId && (
+          <Link
+            href={`/feedback/${sessionId}?token=${encodeURIComponent(token)}&run=${encodeURIComponent(id)}`}
+            className="mt-10 flex items-center justify-between bg-indigo-50 border border-indigo-200
+              rounded-xl px-5 py-4 hover:bg-indigo-100 transition-colors"
+          >
+            <div className="flex items-center gap-3">
+              <MessageSquare className="w-5 h-5 text-indigo-600 shrink-0" />
+              <div>
+                <p className="text-sm font-semibold text-indigo-900">
+                  Was this audit useful?
+                </p>
+                <p className="text-xs text-indigo-600 mt-0.5">
+                  Give feedback on this audit — 2 minutes, shapes the next version →
+                </p>
+              </div>
+            </div>
+          </Link>
+        )}
+
         {/* Run ID */}
         <p className="mt-12 text-xs text-gray-300 text-center">
           Audit ID: {data.workflow_run_id}
         </p>
       </div>
     </main>
+  );
+}
+
+export default function ReportPage() {
+  return (
+    <Suspense fallback={
+      <main className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
+      </main>
+    }>
+      <ReportPageInner />
+    </Suspense>
   );
 }

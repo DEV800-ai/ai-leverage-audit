@@ -143,3 +143,84 @@ export async function getHistory(): Promise<RunSummary[]> {
   if (!res.ok) return [];
   return res.json();
 }
+
+// ── Beta API ──────────────────────────────────────────────────────────────
+
+export interface BetaValidateResponse {
+  valid: boolean;
+  name?: string;
+  status?: string;
+  session_id?: string;
+}
+
+export interface BetaSession {
+  session_id: string;
+  workflow_run_id: string;
+  audit_markdown: string;
+  audit_result_json: Record<string, unknown>;
+}
+
+export interface BetaAuditResponse extends AuditResponse {
+  session_id: string;
+}
+
+export async function validateBetaToken(token: string): Promise<BetaValidateResponse> {
+  const res = await fetch(`${API_BASE}/api/beta/validate/${encodeURIComponent(token)}`);
+  if (!res.ok) return { valid: false };
+  return res.json();
+}
+
+export async function getBetaSession(token: string): Promise<BetaSession | null> {
+  const res = await fetch(`${API_BASE}/api/beta/session/${encodeURIComponent(token)}`);
+  if (!res.ok) return null;
+  return res.json();
+}
+
+export async function runBetaAudit(
+  token: string,
+  intake: Record<string, unknown>,
+): Promise<BetaAuditResponse> {
+  const res = await fetch(`${API_BASE}/api/beta/audit`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token, intake }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    const detail = err.detail;
+    if (Array.isArray(detail)) {
+      const msgs = detail.map((e: { loc?: string[]; msg?: string }) => {
+        const field = e.loc ? e.loc[e.loc.length - 1] : "field";
+        return `${field}: ${e.msg}`;
+      });
+      throw new Error(msgs.join(" · "));
+    }
+    throw new Error(typeof detail === "string" ? detail : "Beta audit failed");
+  }
+  return res.json();
+}
+
+export async function submitBetaFeedback(data: {
+  session_id: string;
+  token: string;
+  clarity_score: number;
+  relevance_score: number;
+  too_generic: number;
+  would_try_bet: string;
+  willingness_to_pay: string;
+  most_useful_part: string;
+  most_confusing_part: string;
+  missing_or_wrong: string;
+  permission_to_contact: boolean;
+}): Promise<{ ok: boolean }> {
+  const res = await fetch(`${API_BASE}/api/beta/feedback`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail ?? "Feedback submission failed");
+  }
+  return res.json();
+}

@@ -3,7 +3,7 @@
 import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Lock, Loader2 } from "lucide-react";
-import { runAudit } from "@/lib/api";
+import { runAudit, runBetaAudit } from "@/lib/api";
 
 const STEPS = [
   "Your business",
@@ -146,6 +146,7 @@ function IntakePageInner() {
   const params = useSearchParams();
   const plan = params.get("plan") ?? null;
   const planInfo = plan ? PLAN_LABELS[plan] : null;
+  const token = params.get("token") ?? null;
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<IntakeForm>(EMPTY);
   const [submitting, setSubmitting] = useState(false);
@@ -205,8 +206,15 @@ function IntakePageInner() {
         weekly_time_to_invest_hours: parseFloat(form.weekly_time_to_invest_hours) || 2,
         monthly_budget_usd: parseInt(form.monthly_budget_usd) || 50,
       };
-      const result = await runAudit(intake);
-      router.push(`/report/${result.workflow_run_id}`);
+      if (token) {
+        const result = await runBetaAudit(token, intake);
+        router.push(
+          `/report/${result.workflow_run_id}?token=${encodeURIComponent(token)}&session=${encodeURIComponent(result.session_id)}`
+        );
+      } else {
+        const result = await runAudit(intake);
+        router.push(`/report/${result.workflow_run_id}`);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
       setSubmitting(false);
