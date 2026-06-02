@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import AsyncGenerator
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from api.beta_db import init_beta_db
 from api.deps import DB_PATH
@@ -15,6 +18,8 @@ from api.routes.admin import router as admin_router
 from api.routes.audit import router as audit_router
 from api.routes.beta import router as beta_router
 from api.routes.history import router as history_router
+
+STATIC_DIR = Path(__file__).parent.parent / "web" / "out"
 
 
 @asynccontextmanager
@@ -53,3 +58,35 @@ app.include_router(admin_router)
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+# SPA shell routes for dynamic pages — registered before the static mount
+# so FastAPI routes /api/* first, then these catch remaining dynamic paths.
+@app.get("/report/{path:path}", include_in_schema=False)
+async def _report_spa(path: str = "") -> FileResponse:
+    return FileResponse(STATIC_DIR / "report" / "_" / "index.html")
+
+
+@app.get("/bet/{path:path}", include_in_schema=False)
+async def _bet_spa(path: str = "") -> FileResponse:
+    return FileResponse(STATIC_DIR / "bet" / "_" / "index.html")
+
+
+@app.get("/outcome/{path:path}", include_in_schema=False)
+async def _outcome_spa(path: str = "") -> FileResponse:
+    return FileResponse(STATIC_DIR / "outcome" / "_" / "index.html")
+
+
+@app.get("/beta/{path:path}", include_in_schema=False)
+async def _beta_spa(path: str = "") -> FileResponse:
+    return FileResponse(STATIC_DIR / "beta" / "_" / "index.html")
+
+
+@app.get("/feedback/{path:path}", include_in_schema=False)
+async def _feedback_spa(path: str = "") -> FileResponse:
+    return FileResponse(STATIC_DIR / "feedback" / "_" / "index.html")
+
+
+# Serve the Next.js static export — must be last so API routes take precedence.
+if STATIC_DIR.exists():
+    app.mount("/", StaticFiles(directory=str(STATIC_DIR), html=True), name="static")
