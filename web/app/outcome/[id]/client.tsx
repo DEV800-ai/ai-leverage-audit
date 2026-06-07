@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -100,8 +100,13 @@ function TextArea({
 }
 
 export default function OutcomePage() {
-  const { id } = useParams<{ id: string }>();
+  // useParams() returns the build-time placeholder with output:'export' — read from URL directly
+  const [id, setId] = useState('');
   const router = useRouter();
+
+  useEffect(() => {
+    setId(decodeURIComponent(window.location.pathname.split('/').filter(Boolean)[1] || ''));
+  }, []);
 
   const [audit, setAudit] = useState<AuditResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, Suspense } from "react";
-import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Loader2, CheckCircle2 } from "lucide-react";
 import {
@@ -12,22 +11,25 @@ import {
 } from "@/lib/api";
 
 function BetaPageInner() {
-  const { token } = useParams<{ token: string }>();
+  // useParams() returns the build-time placeholder with output:'export' — read from URL directly
+  const [token, setToken] = useState('');
   const [loading, setLoading] = useState(true);
   const [validate, setValidate] = useState<BetaValidateResponse | null>(null);
   const [session, setSession] = useState<BetaSession | null>(null);
 
   useEffect(() => {
-    if (!token) return;
-    validateBetaToken(token).then(async (v) => {
+    const t = decodeURIComponent(window.location.pathname.split('/').filter(Boolean)[1] || '');
+    setToken(t);
+    if (!t) { setLoading(false); return; }
+    validateBetaToken(t).then(async (v) => {
       setValidate(v);
       if (v.valid && (v.status === "completed" || v.status === "feedback_given")) {
-        const s = await getBetaSession(token);
+        const s = await getBetaSession(t);
         setSession(s);
       }
       setLoading(false);
     });
-  }, [token]);
+  }, []);
 
   if (loading) {
     return (

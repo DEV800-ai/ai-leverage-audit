@@ -19,3 +19,6 @@ web/.env.local
 reports/real_*.json
 reports/real_*.md
 fixtures/intakes/real_*.json
+
+# Claude Code agent worktrees (temporary, not source)
+.claude/worktrees/

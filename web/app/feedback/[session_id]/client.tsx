@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, Suspense } from "react";
-import { useParams, useSearchParams } from "next/navigation";
+import { useState, useEffect, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Loader2, CheckCircle2 } from "lucide-react";
 import { submitBetaFeedback } from "@/lib/api";
@@ -41,8 +41,13 @@ function RatingInput({
 }
 
 function FeedbackPageInner() {
-  const { session_id } = useParams<{ session_id: string }>();
+  // useParams() returns the build-time placeholder with output:'export' — read from URL directly
+  const [session_id, setSessionId] = useState('');
   const searchParams = useSearchParams();
+
+  useEffect(() => {
+    setSessionId(decodeURIComponent(window.location.pathname.split('/').filter(Boolean)[1] || ''));
+  }, []);
   const token = searchParams.get("token") ?? "";
   const runId = searchParams.get("run") ?? session_id;
 

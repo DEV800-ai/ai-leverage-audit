@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, Suspense } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { AlertTriangle, ArrowLeft, CheckCircle2, Loader2, MessageSquare, Target } from "lucide-react";
@@ -9,8 +9,13 @@ import Link from "next/link";
 import { getAudit, type AuditResponse } from "@/lib/api";
 
 function ReportPageInner() {
-  const { id } = useParams<{ id: string }>();
+  // useParams() returns the build-time placeholder with output:'export' — read from URL directly
+  const [id, setId] = useState('');
   const router = useRouter();
+
+  useEffect(() => {
+    setId(decodeURIComponent(window.location.pathname.split('/').filter(Boolean)[1] || ''));
+  }, []);
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
   const sessionId = searchParams.get("session");
