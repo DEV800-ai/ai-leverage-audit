@@ -82,12 +82,26 @@ export default function LandingPage() {
       <nav className="border-b border-gray-100 px-6 py-4">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <span className="font-semibold text-gray-900">AI Leverage Audit</span>
-          <Link
-            href="/about"
-            className="text-sm text-gray-500 hover:text-gray-900 transition-colors"
-          >
-            About
-          </Link>
+          <div className="flex items-center gap-5">
+            <Link
+              href="/about"
+              className="text-sm text-gray-500 hover:text-gray-900 transition-colors"
+            >
+              About
+            </Link>
+            <Link
+              href="/history"
+              className="text-sm text-gray-500 hover:text-gray-900 transition-colors"
+            >
+              My audits
+            </Link>
+            <Link
+              href="/login"
+              className="text-sm font-medium text-indigo-600 hover:text-indigo-700 transition-colors"
+            >
+              Sign in
+            </Link>
+          </div>
         </div>
       </nav>
 

@@ -1,5 +1,81 @@
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
 
+const apiFetch = (url: string, init?: RequestInit) =>
+  fetch(`${API_BASE}${url}`, { credentials: "include", ...init });
+
+// ── Auth API ──────────────────────────────────────────────────────────────
+
+export interface AuthUser {
+  id: string;
+  email: string;
+}
+
+export async function register(email: string, password: string): Promise<AuthUser> {
+  const res = await apiFetch("/api/auth/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail ?? "Registration failed");
+  }
+  return res.json();
+}
+
+export async function login(email: string, password: string): Promise<AuthUser> {
+  const res = await apiFetch("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail ?? "Login failed");
+  }
+  return res.json();
+}
+
+export async function logout(): Promise<void> {
+  await apiFetch("/api/auth/logout", { method: "POST" });
+}
+
+export async function getMe(): Promise<AuthUser | null> {
+  const res = await apiFetch("/api/auth/me");
+  if (res.status === 401) return null;
+  if (!res.ok) return null;
+  return res.json();
+}
+
+export async function refreshToken(): Promise<AuthUser | null> {
+  const res = await apiFetch("/api/auth/refresh", { method: "POST" });
+  if (!res.ok) return null;
+  return res.json();
+}
+
+export interface NotificationSettings {
+  notify_day_15: boolean;
+  notify_day_30: boolean;
+}
+
+export async function getNotificationSettings(): Promise<NotificationSettings> {
+  const res = await apiFetch("/api/settings/notifications");
+  if (!res.ok) throw new Error("Failed to load settings");
+  return res.json();
+}
+
+export async function updateNotificationSettings(
+  settings: NotificationSettings,
+): Promise<NotificationSettings> {
+  const res = await apiFetch("/api/settings/notifications", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(settings),
+  });
+  if (!res.ok) throw new Error("Failed to save settings");
+  return res.json();
+}
+
 export interface ThirtyDayBet {
   target_workflow_id: string;
   title: string;
@@ -94,7 +170,7 @@ export interface RunSummary {
 }
 
 export async function runAudit(intake: Record<string, unknown>): Promise<AuditResponse> {
-  const res = await fetch(`${API_BASE}/api/audit`, {
+  const res = await apiFetch("/api/audit", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ intake }),
@@ -115,7 +191,7 @@ export async function runAudit(intake: Record<string, unknown>): Promise<AuditRe
 }
 
 export async function getAudit(id: string): Promise<AuditResponse> {
-  const res = await fetch(`${API_BASE}/api/audit/${id}`);
+  const res = await apiFetch(`/api/audit/${id}`);
   if (!res.ok) throw new Error("Report not found");
   return res.json();
 }
@@ -123,7 +199,7 @@ export async function getAudit(id: string): Promise<AuditResponse> {
 export async function runReflect(
   outcomeReport: OutcomeReport,
 ): Promise<AuditResponse> {
-  const res = await fetch(`${API_BASE}/api/reflect`, {
+  const res = await apiFetch("/api/reflect", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -139,7 +215,7 @@ export async function runReflect(
 }
 
 export async function getHistory(): Promise<RunSummary[]> {
-  const res = await fetch(`${API_BASE}/api/history`);
+  const res = await apiFetch("/api/history");
   if (!res.ok) return [];
   return res.json();
 }

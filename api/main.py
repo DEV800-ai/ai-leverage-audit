@@ -12,12 +12,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from api.auth_db import init_auth_db
 from api.beta_db import init_beta_db
 from api.deps import DB_PATH
 from api.routes.admin import router as admin_router
 from api.routes.audit import router as audit_router
+from api.routes.auth import router as auth_router
 from api.routes.beta import router as beta_router
 from api.routes.history import router as history_router
+from api.routes.settings import router as settings_router
+from api.scheduler import start_scheduler, stop_scheduler
 
 STATIC_DIR = Path(__file__).parent.parent / "web" / "out"
 
@@ -25,7 +29,10 @@ STATIC_DIR = Path(__file__).parent.parent / "web" / "out"
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     init_beta_db(DB_PATH)
+    init_auth_db(DB_PATH)
+    start_scheduler()
     yield
+    stop_scheduler()
 
 
 app = FastAPI(
@@ -49,6 +56,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth_router)
+app.include_router(settings_router)
 app.include_router(audit_router, prefix="/api")
 app.include_router(history_router, prefix="/api")
 app.include_router(beta_router)
@@ -85,6 +94,21 @@ async def _beta_spa(path: str = "") -> FileResponse:
 @app.get("/feedback/{path:path}", include_in_schema=False)
 async def _feedback_spa(path: str = "") -> FileResponse:
     return FileResponse(STATIC_DIR / "feedback" / "_" / "index.html")
+
+
+@app.get("/login", include_in_schema=False)
+async def _login_spa() -> FileResponse:
+    return FileResponse(STATIC_DIR / "login" / "index.html")
+
+
+@app.get("/register", include_in_schema=False)
+async def _register_spa() -> FileResponse:
+    return FileResponse(STATIC_DIR / "register" / "index.html")
+
+
+@app.get("/settings", include_in_schema=False)
+async def _settings_spa() -> FileResponse:
+    return FileResponse(STATIC_DIR / "settings" / "index.html")
 
 
 # Serve the Next.js static export — must be last so API routes take precedence.

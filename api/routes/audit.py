@@ -8,13 +8,14 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from ai_leverage_audit.render import load_state_from_db, render_audit_markdown
 from ai_leverage_audit.schemas import AuditIntake, OutcomeReport
 from ai_leverage_audit.workflow import run_audit, run_reflection
-from api.deps import DB_PATH, get_ctx
+from api.auth_db import link_audit_to_user
+from api.deps import DB_PATH, get_current_user, get_ctx
 
 router = APIRouter()
 
@@ -37,13 +38,17 @@ class AuditResponse(BaseModel):
 
 
 @router.post("/audit", response_model=AuditResponse)
-async def run_audit_endpoint(body: AuditRequest) -> AuditResponse:
+async def run_audit_endpoint(
+    body: AuditRequest,
+    user: dict = Depends(get_current_user),
+) -> AuditResponse:
     ctx = get_ctx()
     try:
         workflow_id, report = await run_audit(ctx, body.intake)
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
+    link_audit_to_user(DB_PATH, user["id"], str(workflow_id))
     state = load_state_from_db(DB_PATH, workflow_run_id=str(workflow_id))
     md = render_audit_markdown(state) if report.accepted else ""
 
@@ -58,7 +63,10 @@ async def run_audit_endpoint(body: AuditRequest) -> AuditResponse:
 
 
 @router.post("/reflect", response_model=AuditResponse)
-async def run_reflect_endpoint(body: ReflectRequest) -> AuditResponse:
+async def run_reflect_endpoint(
+    body: ReflectRequest,
+    user: dict = Depends(get_current_user),
+) -> AuditResponse:
     ctx = get_ctx()
 
     # Load prior cycle artifacts.
@@ -84,6 +92,7 @@ async def run_reflect_endpoint(body: ReflectRequest) -> AuditResponse:
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
+    link_audit_to_user(DB_PATH, user["id"], str(workflow_id))
     # Continuation runs reuse prior parsed_intake + workflow_map without
     # re-saving them — merge new artifacts over the prior state.
     new_artifacts = load_state_from_db(

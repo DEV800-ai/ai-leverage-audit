@@ -18,7 +18,7 @@ RUN pip install --no-cache-dir uv
 
 COPY pyproject.toml uv.lock README.md ./
 COPY src/ ./src/
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --all-groups
 
 COPY api/ ./api/
 COPY --from=web-builder /build/web/out ./web/out
